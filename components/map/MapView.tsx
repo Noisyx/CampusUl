@@ -4,43 +4,52 @@ import { useEffect, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
 import L from 'leaflet'
 import { supabase } from '@/lib/supabase'
-import type { Salle } from '@/types'
+import FilterChips from '@/components/map/FilterChips'
+import type { Salle, SalleType } from '@/types'
 import 'leaflet/dist/leaflet.css'
 
-// Fix icônes Leaflet avec Next.js/ correction technique extern de Leaflet pour Next.js
-type LeafletIconDefaultProto = {
-  _getIconUrl?: unknown
-}
-delete (L.Icon.Default.prototype as unknown as LeafletIconDefaultProto)._getIconUrl
+delete (L.Icon.Default.prototype as any)._getIconUrl
+
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconRetinaUrl:
+    'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl:
+    'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl:
+    'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 })
 
-// Fonction pour charger les salles depuis Supabase
 export default function MapView() {
   const [salles, setSalles] = useState<Salle[]>([])
+  const [filtre, setFiltre] = useState<SalleType | 'tout'>('tout')
+  const [selectedSalle, setSelectedSalle] = useState<Salle | null>(null)
 
-  // Charger les salles depuis Supabase/ récupération des données de la table salles
   useEffect(() => {
     const fetchSalles = async () => {
       const { data, error } = await supabase
         .from('salles')
         .select('*')
 
-        console.log('data:', data)   // 👈 ajoute ça
-    console.log('error:', error) // 👈 et ça
+      if (error) {
+        console.error(error)
+        return
+      }
 
-      if (error) console.error(error)
-      else setSalles(data)  // Je met les données dans le state salles
+      setSalles(data ?? [])
     }
 
     fetchSalles()
   }, [])
 
-  // Changer le statut d'une salle dans la base de données
-  const changerStatut = async (id: string, statut: 'libre' | 'occupé') => {
+  const sallesFiltrees =
+    filtre === 'tout'
+      ? salles
+      : salles.filter((s) => s.type === filtre)
+
+  const changerStatut = async (
+    id: string,
+    statut: 'libre' | 'occupé'
+  ) => {
     const { error } = await supabase
       .from('salles')
       .update({ statut })
@@ -51,63 +60,131 @@ export default function MapView() {
       return
     }
 
-    // Mettre à jour localement sans recharger la page
-    setSalles(prev =>
-      prev.map(s => s.id === id ? { ...s, statut } : s)
+    setSalles((prev) =>
+      prev.map((s) =>
+        s.id === id ? { ...s, statut } : s
+      )
     )
+
+    if (selectedSalle?.id === id) {
+      setSelectedSalle({
+        ...selectedSalle,
+        statut,
+      })
+    }
   }
 
   return (
-    <MapContainer
-      center={[6.1750, 1.2150]}
-      zoom={17}
-      style={{ height: '100vh', width: '100%' }}
-    >
-      <TileLayer
-        attribution='&copy; OpenStreetMap'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+    <div className="flex flex-col h-full w-full">
+      {/* Filtres */}
+      <div className="relative z-20 bg-white shadow-sm">
+        <FilterChips
+          actif={filtre}
+          onChange={setFiltre}
+        />
+      </div>
 
-      {salles.map(salle => (  // pour chaque salle, je crée un marker
-        <Marker
-          key={salle.id}
-          position={[salle.latitude, salle.longitude]}
+      {/* Carte */}
+      <div className="relative z-0 flex-1 min-h-[500px]">
+        <MapContainer
+          center={[6.137, 1.2135]}
+          zoom={17}
+          style={{
+            height: '100%',
+            width: '100%',
+          }}
         >
-          <Popup>
-            <div className="p-2 min-w-[160px]">
-              <h3 className="font-bold text-base mb-1">{salle.nom}</h3>
-              <span className={`text-sm font-medium ${
-                salle.statut === 'libre' ? 'text-green-600' : 'text-red-500'
-              }`}>
-                ● {salle.statut === 'libre' ? 'Libre' : 'Occupé'}
-              </span>
+          <TileLayer
+            attribution="&copy; OpenStreetMap"
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
 
-              <div className="flex gap-2 mt-3">
-                <button
-                  onClick={() => changerStatut(salle.id, 'libre')}
-                  className={`px-3 py-1 rounded-full text-sm font-medium border transition-all ${
-                    salle.statut === 'libre'
-                      ? 'bg-green-600 text-white border-green-600'
-                      : 'bg-white text-green-600 border-green-600 hover:bg-green-50'
-                  }`}
-                >
-                  Libre
-                </button>
-                <button
-                  onClick={() => changerStatut(salle.id, 'occupé')}
-                  className={`px-3 py-1 rounded-full text-sm font-medium border transition-all ${
-                    salle.statut === 'occupé'
-                      ? 'bg-red-500 text-white border-red-500'
-                      : 'bg-white text-red-500 border-red-500 hover:bg-red-50'
-                  }`}
-                >
-                  Occupé
-                </button>
-              </div>
+          {sallesFiltrees.map((salle) => (
+            <Marker
+              key={salle.id}
+              position={[
+                salle.latitude,
+                salle.longitude,
+              ]}
+              eventHandlers={{
+                click: () => setSelectedSalle(salle),
+              }}
+            >
+              <Popup>
+                <div className="p-2">
+                  <h3 className="font-bold">
+                    {salle.nom}
+                  </h3>
+
+                  <p
+                    className={
+                      salle.statut === 'libre'
+                        ? 'text-green-600'
+                        : 'text-red-500'
+                    }
+                  >
+                    {salle.statut}
+                  </p>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
+        </MapContainer>
+
+        {/* Fiche salle sélectionnée */}
+        {selectedSalle && (
+          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-white rounded-3xl shadow-xl p-5 w-[90%] max-w-md z-[1000]">
+            <h2 className="text-2xl font-bold">
+              {selectedSalle.nom}
+            </h2>
+
+            <p className="text-gray-600 mt-2">
+              {selectedSalle.statut === 'libre'
+                ? '🟢 Libre'
+                : '🔴 Occupé'}
+              {selectedSalle.campus
+                ? ` • ${selectedSalle.campus}`
+                : ''}
+            </p>
+
+            <div className="flex gap-3 mt-4">
+              <button className="bg-green-800 text-white px-5 py-3 rounded-xl">
+                Itinéraire
+              </button>
+
+              <button className="border px-5 py-3 rounded-xl">
+                Signaler
+              </button>
             </div>
-          </Popup>
-        </Marker>
-      ))}
-    </MapContainer>
+
+            <div className="flex gap-2 mt-4">
+              <button
+                onClick={() =>
+                  changerStatut(
+                    selectedSalle.id,
+                    'libre'
+                  )
+                }
+                className="px-4 py-2 bg-green-600 text-white rounded-lg"
+              >
+                Libre
+              </button>
+
+              <button
+                onClick={() =>
+                  changerStatut(
+                    selectedSalle.id,
+                    'occupé'
+                  )
+                }
+                className="px-4 py-2 bg-red-500 text-white rounded-lg"
+              >
+                Occupé
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
