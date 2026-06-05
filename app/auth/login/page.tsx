@@ -6,7 +6,7 @@ import Link from 'next/link'
 
 const labelClass = 'block mb-1.5 text-sm font-medium text-gray-700'
 const inputClass =
-  'w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-sm outline-none transition focus:border-[#006400] focus:ring-2 focus:ring-[#006400]/20'
+  'w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-gray-700 text-sm outline-none transition focus:border-[#006400] focus:ring-2 focus:ring-[#006400]/20'
 
 export default function LoginPage() {
   const router = useRouter()
