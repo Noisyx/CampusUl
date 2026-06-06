@@ -8,6 +8,7 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url)
   const type = searchParams.get('type')
+  const search = searchParams.get('search')
 
   const supabase = await createClient()
 
@@ -19,6 +20,11 @@ export async function GET(request: Request) {
   // Filtrer par type si fourni
   if (type && type !== 'tout') {
     query = query.eq('type', type)
+  }
+
+  // Recherche par nom si fourni (insensible à la casse)
+  if (search && search.trim() !== '') {
+    query = query.ilike('nom', `%${search}%`)
   }
 
   const { data, error: dbError } = await query

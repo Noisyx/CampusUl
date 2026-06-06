@@ -24,3 +24,47 @@ export type Signalement = {
     niveau: string
   }
 }
+
+// Type pour un étudiant dans le trombinoscope
+export type Etudiant = {
+  id: string
+  nom: string
+  prenom: string
+  filiere: string
+  niveau: string
+  campus_coins: number
+  created_at: string
+}
+
+// Type pour un message
+export type Message = {
+  id: string
+  expediteur_id: string
+  destinataire_id: string
+  contenu: string
+  lu: boolean
+  created_at: string
+  expediteur?: {
+    id: string
+    nom: string
+    prenom: string
+  }
+  destinataire?: {
+    id: string
+    nom: string
+    prenom: string
+  }
+}
+
+// Type pour une conversation
+export type Conversation = {
+  avec: {
+    id: string
+    nom: string
+    prenom: string
+    filiere: string
+    niveau: string
+  }
+  dernierMessage: Message
+  nonLus: number
+}

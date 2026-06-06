@@ -11,6 +11,8 @@ import {
   MessageSquare,
   User,
 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+
 
 const MapView = dynamic(
   () => import('@/components/map/MapView'),
@@ -21,6 +23,7 @@ export default function HomePage() {
   const [signalements, setSignalements] = useState<Signalement[]>([])
   const [contenu, setContenu] = useState('')
   const [envoi, setEnvoi] = useState(false)
+  const router = useRouter()
 
   useEffect(() => {
     const fetchSignalements = async () => {
@@ -128,27 +131,38 @@ export default function HomePage() {
       </section>
 
       {/* Navigation bas */}
-      <nav className="h-20 bg-white flex justify-around items-center border-t shadow-md">
-        <HomeIcon
-          size={24}
-          className="text-green-800 cursor-pointer"
-        />
+{/* Bottom navbar — chaque icône navigue vers sa page */}
+        <nav className="h-20 bg-white flex justify-around items-center border-t shadow-md">
+          
+          {/* Accueil — ramène à la page principale */}
+          <HomeIcon
+            size={24}
+            className="text-green-800 cursor-pointer"
+            onClick={() => router.push('/')}
+          />
 
-        <Map
-          size={24}
-          className="text-green-800 cursor-pointer"
-        />
+          {/* Carte — scroll vers la carte (on est déjà sur la page) */}
+          <Map
+            size={24}
+            className="text-green-800 cursor-pointer"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          />
 
-        <MessageSquare
-          size={24}
-          className="text-green-800 cursor-pointer"
-        />
+          {/* Messages — page à créer plus tard */}
+          <MessageSquare
+              size={24}
+              className="text-green-800 cursor-pointer"
+              onClick={() => router.push('/messages')}
+          />
 
-        <User
-          size={24}
-          className="text-green-800 cursor-pointer"
-        />
-      </nav>
+          {/* Profil — page profil étudiant */}
+          <User
+            size={24}
+            className="text-green-800 cursor-pointer"
+            onClick={() => router.push('/profil')}
+          />
+
+        </nav>
     </main>
   )
 }
